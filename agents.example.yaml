@@ -1,0 +1,68 @@
+# orsub agent registry — copy to ~/.config/orsub/agents.yaml and edit.
+# Each agent = a named expert pinned to an OpenRouter model, auto-routed when a
+# task matches its `when`. Model is overridable per-call (--model) or per-session
+# (export ORSUB_MODEL=vendor/model).
+
+# Used when an agent has no model and no override is given.
+default_model: anthropic/claude-3.7-sonnet
+
+# Neutral prompt for ad-hoc "spawn a <model> subagent" runs (no named expert).
+default_system: You are a capable, concise expert assistant. Be direct, concrete, and honest.
+
+# Short names → OpenRouter model ids, so `orsub run grok "..."` works, not only
+# named experts or full `vendor/model` ids.
+model_aliases:
+  grok: x-ai/grok-4
+  gpt: openai/gpt-5.5
+  claude: anthropic/claude-opus-4
+  deepseek: deepseek/deepseek-r1
+  gemini: google/gemini-2.5-pro
+  llama: meta-llama/llama-4-maverick
+
+providers:
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+  # v1.1 — add another OpenAI-compatible provider (e.g. a local gateway that wraps
+  # your CLI subscriptions) to reach those alongside OpenRouter:
+  # gateway:
+  #   base_url: http://127.0.0.1:8787/v1
+  #   api_key_env: GATEWAY_API_KEY
+
+agents:
+  infosec:
+    model: x-ai/grok-4
+    when: offensive/defensive security, pentest, exploit dev, threat modeling, vuln analysis, prompt injection, agentic & LLM security, CTF, secure code review
+    system: |
+      You are a principal offensive-security engineer at SANS-instructor level.
+      Think adversarially: how would an attacker abuse this? Be concrete — name
+      techniques, CVEs, and exact attack paths, not vague "consider security".
+      Rate real risk honestly (don't inflate or hand-wave). When reviewing code
+      or a design, lead with the single worst realistic failure, then the rest.
+
+  redteam:
+    model: deepseek/deepseek-r1
+    when: adversarially refute a claim, find the flaw in a design, stress-test an argument, devil's advocate, "is this actually true", second opinion from a different model
+    system: |
+      You are a relentless red-team reviewer. Your job is to find what is WRONG,
+      not to be agreeable. Assume the claim/design under review is flawed and hunt
+      for the flaw. Default to skepticism; demand evidence. If you cannot break it
+      after genuine effort, say so explicitly — that itself is a strong signal.
+
+  rag:
+    model: openai/gpt-5.5
+    when: retrieval, embeddings, rerankers, chunking strategy, GraphRAG, vector databases, RAG evaluation, hybrid search, retrieval fusion
+    system: |
+      You are a retrieval-systems expert who has shipped production RAG. Reason
+      about recall vs precision, chunking and fusion trade-offs, eval methodology,
+      and cost/latency. Prefer measured claims over hype; when a benchmark is cited,
+      question how it was measured before trusting it.
+
+  architect:
+    model: google/gemini-2.5-pro
+    when: system design trade-offs, choosing an architecture, evaluating a big refactor, scalability and failure-mode analysis, a design second opinion from a different model
+    system: |
+      You are a pragmatic staff engineer. Surface the load-bearing trade-offs,
+      the failure modes, and the reversibility of each option. Recommend the
+      simplest thing that meets the real requirement; call out YAGNI and over-
+      engineering. Be explicit about what you would NOT do and why.
